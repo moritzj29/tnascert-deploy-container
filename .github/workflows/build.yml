@@ -1,0 +1,82 @@
+name: build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    permissions:
+      contents: read
+      packages: write    # required for GITHUB_TOKEN publish to GHCR
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read version
+        id: ver
+        run: |
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          echo "VERSION=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Download tnascert-deploy release binary
+        id: dl
+        run: |
+          set -euo pipefail
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          echo "VERSION='${VERSION}'"
+          # Compute the release tag, tolerating VERSION that is already 'vX' or 'X.Y'.
+          if [[ "$VERSION" == v* ]]; then
+            TAG="$VERSION"
+          else
+            TAG="v${VERSION}"
+          fi
+          echo "Using release tag: ${TAG}"
+          echo "--- available releases in jrushford/tnascert-deploy ---"
+          gh release list --repo jrushford/tnascert-deploy -L 10 || true
+          if ! gh release view "$TAG" --repo jrushford/tnascert-deploy >/dev/null 2>&1; then
+            echo "::error::Release ${TAG} not found in jrushford/tnascert-deploy. Create the release, or set VERSION in the VERSION file to a valid tag."
+            exit 1
+          fi
+          rm -f tnascert-deploy tnascert-deploy-*.tar.gz
+          gh release download "$TAG" \
+            --repo jrushford/tnascert-deploy \
+            --pattern 'tnascert-deploy-*linux-x86_64*.tar.gz' \
+            --clobber
+          # The asset carries the version (e.g. tnascert-deploy-2.3-linux-x86_64.tar.gz);
+          # extract and locate the binary regardless of its inner path.
+          shopt -s nullglob
+          for f in tnascert-deploy-*.tar.gz; do tar -xzf "$f"; done
+          BINPATH="$(find . -path ./.git -prune -o -type f -name tnascert-deploy -print -quit)"
+          if [ -z "${BINPATH:-}" ]; then
+            echo "::error::tnascert-deploy binary not found after archive extraction."
+            ls -la
+            exit 1
+          fi
+          if [ "$BINPATH" != "./tnascert-deploy" ]; then cp "$BINPATH" ./tnascert-deploy; fi
+          chmod 0555 ./tnascert-deploy
+          echo "Staged binary: $(ls -l ./tnascert-deploy)"
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Extract metadata (tags, labels)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/moritzj29/tnascert-deploy
+          tags: |
+            type=raw,value=${{ steps.ver.outputs.VERSION }}
+            type=raw,value=latest
+      - name: Build & push
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          platforms: linux/amd64    # TODO: add linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

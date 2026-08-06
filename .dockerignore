@@ -1,0 +1,6 @@
+.git
+.github
+renovate.json
+.gitignore
+.dockerignore
+*.md

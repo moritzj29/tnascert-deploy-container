@@ -1,6 +1,33 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": [
-    "config:recommended"
+  "extends": ["config:base"],
+  "regex": [
+    {
+      "description": "Bump tnascert-deploy version in VERSION to its latest GitHub release",
+      "match-strings": ["^(?<currentValue>.+)$"],
+      "replace-strings": ["${currentValue}"],
+      "datasource": "github-releases",
+      "package-name": "jrushford/tnascert-deploy",
+      "dep-name": "tnascert-deploy",
+      "versioning": "semver-coerced"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Automerge tnascert-deploy release bumps -> triggers rebuild",
+      "matchPackageNames": ["jrushford/tnascert-deploy"],
+      "automerge": true,
+      "platformAutomerge": true,
+      "schedule": ["before 5:00am on Monday"]
+    },
+    {
+      "description": "Automerge alpine base image updates -> triggers rebuild",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["alpine"],
+      "groupName": "alpine base image",
+      "automerge": true,
+      "platformAutomerge": true,
+      "schedule": ["before 5:00am on Monday"]
+    }
   ]
 }
