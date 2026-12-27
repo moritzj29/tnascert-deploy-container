@@ -1,8 +1,9 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:base"],
+  "extends": ["config:recommended"],
   "customManagers": [
     {
+      "customType": "regex",
       "description": "Bump tnascert-deploy version in VERSION to its latest GitHub release",
       "managerFilePatterns": ["VERSION"],
       "matchStrings": ["^(?<currentValue>.+)$"],
