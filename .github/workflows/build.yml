@@ -12,7 +12,7 @@ jobs:
       contents: read
       packages: write    # required for GITHUB_TOKEN publish to GHCR
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Read version
         id: ver
         run: |
