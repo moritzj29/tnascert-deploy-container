@@ -71,7 +71,7 @@ jobs:
             type=raw,value=${{ steps.ver.outputs.VERSION }}
             type=raw,value=latest
       - name: Build & push
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64    # TODO: add linux/arm64
