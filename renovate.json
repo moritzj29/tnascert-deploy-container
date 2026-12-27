@@ -1,15 +1,15 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:base"],
-  "regex": [
+  "customManagers": [
     {
       "description": "Bump tnascert-deploy version in VERSION to its latest GitHub release",
-      "match-strings": ["^(?<currentValue>.+)$"],
-      "replace-strings": ["${currentValue}"],
-      "datasource": "github-releases",
-      "package-name": "jrushford/tnascert-deploy",
-      "dep-name": "tnascert-deploy",
-      "versioning": "semver-coerced"
+      "managerFilePatterns": ["VERSION"],
+      "matchStrings": ["^(?<currentValue>.+)$"],
+      "datasourceTemplate": "github-releases",
+      "packageNameTemplate": "jrushford/tnascert-deploy",
+      "depNameTemplate": "tnascert-deploy",
+      "versioningTemplate": "semver-coerced"
     }
   ],
   "packageRules": [
