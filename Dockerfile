@@ -1,5 +1,5 @@
 # base image; provides /bin/sh for entrypoint
-FROM alpine:3.20
+FROM alpine:3.25
 
 RUN apk add --no-cache ca-certificates \
  && addgroup -S appgroup && adduser -S -G appgroup -u 65532 appuser
